@@ -1006,8 +1006,11 @@ class LineariseRewards(Transform):
             )
 
         if isinstance(reward_spec, UnboundedContinuous):
-            reward_spec.shape = torch.Size([*batch_size, 1])
-            return reward_spec
+            return UnboundedContinuous(
+                shape=torch.Size([*batch_size, 1]),
+                device=reward_spec.device,
+                dtype=torch.promote_types(reward_spec.dtype, weights.dtype),
+            )
 
         weights_pos = weights.clamp(min=0)
         weights_neg = weights.clamp(max=0)
@@ -1022,7 +1025,7 @@ class LineariseRewards(Transform):
             low=low_pos + low_neg,
             high=high_pos + high_neg,
             device=reward_spec.device,
-            dtype=reward_spec.dtype,
+            dtype=low_pos.dtype,
         )
 
     def _apply_transform(self, reward: Tensor) -> TensorDictBase:

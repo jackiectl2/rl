@@ -1158,6 +1158,23 @@ class TestReward2Go(TransformBase):
 
 
 class TestLineariseRewards(TransformBase):
+    @pytest.mark.parametrize(
+        "spec",
+        [
+            BoundedContinuous(-1, 1, shape=(2,), dtype=torch.float32),
+            UnboundedContinuous(shape=(2,), dtype=torch.float32),
+        ],
+    )
+    def test_mixed_precision_reward_spec(self, spec):
+        key = ("agents", "reward")
+        weights = torch.tensor([0.5, -2.0], dtype=torch.float64)
+        transform = LineariseRewards(in_keys=[key], weights=weights)
+        td = TensorDict({key: torch.tensor([1.0, -1.0], dtype=torch.float32)}, [])
+        reward = transform(td)[key]
+        torch.testing.assert_close(reward, torch.tensor([2.5], dtype=torch.float64))
+        result = transform.transform_reward_spec(spec)
+        assert result.is_in(reward)
+
     def test_weight_shape_error(self):
         with pytest.raises(
             ValueError, match="Expected weights to be a unidimensional tensor"
